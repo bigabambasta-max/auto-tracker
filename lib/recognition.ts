@@ -19,6 +19,33 @@ function classify(text: string): Category {
   if (/страхование|страхователь|страховщик/.test(text)) return 'Страховка'
   return 'Прочее'
 }
+// Look for payment first, then the whole order, never add up table cells.
+const paymentLabels = [
+  /(?:к оплате|к уплате|сумма оплаты|оплачено|страховая премия)/g,
+  /(?:(?:итого|всего|сумма|стоимость) по заказ[ау]? *[- ] *[нм]аряд[ау]?|(?:сумма|стоимость) заказа(?:[ -]наряда)?|общая стоимость работ и (?:запчастей|материалов)|всего на сумму|итого со скидкой)/g,
+  /итого/g,
+]
+const price =
+  /^[ :|=[]*(?:,? *(?:\(?(?:руб(?:лей|ля)?\.?|₽)\)?)[ :|=]*)?(\d{1,3}(?: \d{3})+|\d+)(?:[.,] *(\d{1,2})| *(?:руб\.?|р\.) *(\d{1,2}) *коп\.?)?(?!\d|[.,] *\d| \d| *%| *км| *шт| *позиц|(?!руб|р\.)[а-яa-z])/u
+
+function paymentAmounts(text: string) {
+  for (const labels of paymentLabels) {
+    const amounts = []
+    for (const label of text.matchAll(labels)) {
+      const prefix = text.slice(Math.max(0, label.index - 16), label.index)
+      if (/[а-яa-z]$|(?:частично|остаток|аванс|пред) $/.test(prefix)) continue
+      const tail = text.slice(label.index + label[0].length)
+      const match = price.exec(tail)
+      if (!match) continue
+      const [, rubles, fraction, kopecks] = match
+      const cents = kopecks?.padStart(2, '0') ?? fraction?.padEnd(2, '0') ?? '00'
+      amounts.push(Number(rubles.replaceAll(' ', '') + '.' + cents))
+    }
+    if (amounts.length) return amounts
+  }
+  return []
+}
+
 export function recognize(input: string) {
   const source = input
     .normalize('NFKC')
@@ -32,17 +59,7 @@ export function recognize(input: string) {
     if (set.size > 1) ambiguous = true
     return set.size === 1 ? values[0] : undefined
   }
-  const totals = Array.from(
-    text.matchAll(
-      /(?:итого(?: к оплате)?|(?:всего |сумма )?к оплате|страховая премия)\s*[:=]?\s*(\d{1,3}(?: \d{3})+|\d+)([.,]\d{1,2})?(?![\d]|[.,]\d| \d{3})/g,
-    ),
-  )
-  const priority = totals.filter((m) => /к оплате|премия/.test(m[0]))
-  const amount = unique(
-    (priority.length ? priority : totals).map((m) =>
-      Number(m[1].replaceAll(' ', '') + (m[2] ?? '').replace(',', '.')),
-    ),
-  )
+  const amount = unique(paymentAmounts(text))
   const km = unique(
     Array.from(
       text.matchAll(
@@ -59,9 +76,12 @@ export function recognize(input: string) {
       ),
     )
   }
-  const day = dates(
-    /(?:дата (?:заказа|оформления|выдачи|открытия)|заказ[ -]?наряд (?:no|n|#)?\s*[а-яa-z0-9/-]+ от)\s*:?\s*(\d\d)[./-](\d\d)[./-](20\d\d)/g,
-  )
+  // The work date can differ from the date the order was opened.
+  const day = /дата выполнения работ\s*:?\s*\d/.test(text)
+    ? dates(/дата выполнения работ\s*:?\s*(\d\d)[./-](\d\d)[./-](20\d\d)/g)
+    : dates(
+        /(?:дата (?:заказа|оформления|выдачи|открытия)|заказ[ -]?наряд (?:no|n|#)?\s*[а-яa-z0-9/-]+ от)\s*:?\s*(\d\d)[./-](\d\d)[./-](20\d\d)/g,
+      )
   const expiry =
     category === 'Страховка'
       ? dates(

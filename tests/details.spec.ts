@@ -70,3 +70,40 @@ test('Replacing a document clears old suggestions and preserves manual edits', a
   await expect(p.getByLabel('Пробег, км')).toHaveValue('')
   await expect(p.getByLabel('Название')).toHaveValue('Моя запись')
 })
+
+test('Scanned order counts once in expenses after saving and reloading', async ({ page: p }) => {
+  await p.setViewportSize({ width: 390, height: 844 })
+  await p.goto('/')
+  const image = await p.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 980
+    canvas.height = 360
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = 'white'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.fillStyle = 'black'
+    ctx.font = 'bold 32px sans-serif'
+    ctx.fillText('Заказ-наряд на ремонт', 40, 50)
+    ctx.fillText('Дата оформления: 14.11.2025', 40, 110)
+    ctx.fillText('Итого работы: 7 500,00', 40, 170)
+    ctx.fillText('Итого материалы: 8 020,00', 40, 230)
+    ctx.fillText('Итого по заказу-наряду: 15 520,00', 40, 290)
+    return canvas.toDataURL('image/jpeg').split(',')[1]
+  })
+  await p.getByText('Добавить документ').click()
+  await p.locator('input[type=file]').setInputFiles({
+    name: 'order.jpg',
+    mimeType: 'image/jpeg',
+    buffer: Buffer.from(image, 'base64'),
+  })
+  await expect(p.getByLabel('Сумма, ₽')).toHaveValue('15520', { timeout: 30000 })
+  await p.getByRole('button', { name: 'Сохранить', exact: true }).click()
+  await expect(p.locator('dialog')).toHaveCount(0)
+  await p.reload()
+  await p.getByText('Расходы', { exact: true }).first().click()
+  await expect(p.locator('.featured strong')).toHaveText('15 520 ₽')
+  await expect(p.locator('.cost')).toHaveCount(2)
+  await expect(p.locator('.cost').first()).toContainText('ноябрь 2025')
+  await expect(p.locator('.cost').last()).toContainText('Ремонт')
+  await expect(p.locator('.cost b')).toHaveText(['15 520 ₽', '15 520 ₽'])
+})

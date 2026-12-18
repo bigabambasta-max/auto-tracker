@@ -83,3 +83,27 @@ test('Do not silently pick between competing totals, dates or odometer readings'
   expect(recognize('ОСАГО по 01.01.2029 по 02.01.2029').expiry).toBeUndefined()
   expect(recognize('Итого 100.456').amount).toBeUndefined()
 })
+
+test('Use the work date for repair expenses, including orders opened earlier', () => {
+  const order = 'Заказ-наряд № 26914 Дата выполнения работ: 14.11.2026'
+  expect(recognize(order)).toMatchObject({ day: '2026-11-14', category: 'Ремонт' })
+  expect(recognize(order + ' Дата оформления: 31.10.2026').day).toBe('2026-11-14')
+  expect(recognize(order + ' Дата выполнения работ: 15.11.2026')).toMatchObject({
+    ambiguous: true,
+    day: undefined,
+  })
+})
+
+test('Order totals in table cells take priority over parts and labour', () => {
+  const rows = 'Итого работы: 7 500,00 Итого материалы: 8 020,00'
+  expect(recognize(rows).amount).toBeUndefined()
+  expect(recognize(rows + ' Итого по заказу-наряду: | 15 520,00 |').amount).toBe(15520)
+  expect(recognize('Итого по заказ-наряду, руб.: 15 520,35').amount).toBe(15520.35)
+  expect(recognize('Итого: 7400 Скидка: 400 К оплате (руб.): 7 000,00').amount).toBe(7000)
+  expect(recognize('Сумма оплаты: 7400 руб. 05 коп.').amount).toBe(7400.05)
+  expect(recognize('Всего на сумму 7400 руб. 50 коп.').amount).toBe(7400.5)
+  expect(recognize('Оплачено: 7400').amount).toBe(7400)
+  expect(recognize('Частично оплачено: 400').amount).toBeUndefined()
+  expect(recognize('Итого 15 52О,00').amount).toBeUndefined()
+  expect(recognize('Итого: 15 520,00 К оплате 12000 К оплате 13000').amount).toBeUndefined()
+})

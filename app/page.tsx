@@ -26,7 +26,17 @@ import {
   Repeat2,
 } from 'lucide-react'
 import { prediction, recordMileage } from '../lib/motion'
-import { empty, garage, due, stats, today, type Entry, type Task, type Garage } from '../lib/care'
+import {
+  categories,
+  empty,
+  garage,
+  due,
+  stats,
+  today,
+  type Entry,
+  type Task,
+  type Garage,
+} from '../lib/care'
 import { connect, disconnect, enabled } from '../lib/device'
 import { backup, download, restore } from '../lib/documents'
 import { Form, Modal, Reminder, RecordForm, QuickForm } from './forms'
@@ -219,12 +229,134 @@ function Totals({ g }: { g: Garage }) {
     </div>
   )
 }
+function HistoryPanel({
+  docs,
+  toggle,
+  entries,
+  edit,
+}: {
+  docs: boolean
+  toggle: (value: boolean) => void
+  entries: Entry[]
+  edit: (entry: Entry) => void
+}) {
+  const [query, search] = useState('')
+  const [category, chooseCategory] = useState('')
+  const [feature, chooseFeature] = useState('')
+  const [format, chooseFormat] = useState('')
+  const active = query || category || feature || docs
+  const term = query.trim().toLowerCase()
+  const matches = entries
+    .filter((e) => {
+      if (category && e.category !== category) return false
+      if (docs && !e.file) return false
+      if (docs && format && !e.file?.type.startsWith(format)) return false
+      if (feature === 'cost' && e.amount == null) return false
+      if (feature === 'missing' && e.amount != null) return false
+      if (feature === 'km' && e.km == null) return false
+      if (feature === 'noKm' && e.km != null) return false
+      return [e.name, e.note, e.day, date(e.day), e.category].join(' ').toLowerCase().includes(term)
+    })
+    .sort((a, b) => b.day.localeCompare(a.day))
+  function reset() {
+    search('')
+    chooseCategory('')
+    chooseFeature('')
+    chooseFormat('')
+    toggle(false)
+  }
+  return (
+    <section className="panel">
+      <input
+        aria-label="Поиск"
+        placeholder="Название, дата или заметка"
+        value={query}
+        onChange={(e) => search(e.target.value)}
+      />
+      <div className="historyFilters">
+        <select
+          aria-label="Категория записи"
+          value={category}
+          onChange={(e) => chooseCategory(e.target.value)}
+        >
+          <option value="">Все категории</option>
+          {categories.map((c) => (
+            <option key={c}>{c}</option>
+          ))}
+        </select>
+        <select
+          aria-label="Признак записи"
+          value={feature}
+          onChange={(e) => chooseFeature(e.target.value)}
+        >
+          <option value="">Любые записи</option>
+          <option value="cost">С суммой</option>
+          <option value="missing">Без суммы</option>
+          <option value="km">С пробегом</option>
+          <option value="noKm">Без пробега</option>
+        </select>
+      </div>
+      <div className="spread historyFiles">
+        <label className="fileOnly">
+          <input
+            type="checkbox"
+            checked={docs}
+            onChange={(e) => {
+              chooseFormat('')
+              toggle(e.target.checked)
+            }}
+          />
+          Только с файлами
+        </label>
+        {docs && (
+          <select
+            aria-label="Формат файла"
+            value={format}
+            onChange={(e) => chooseFormat(e.target.value)}
+          >
+            <option value="">Все файлы</option>
+            <option value="application/pdf">PDF</option>
+            <option value="image/">Фото</option>
+          </select>
+        )}
+      </div>
+      {active && (
+        <div className="spread">
+          <small role="status">
+            Найдено {matches.length} из {entries.length}
+          </small>
+          <button className="link" onClick={reset}>
+            Сбросить
+          </button>
+        </div>
+      )}
+      {!matches.length && (
+        <p>{active ? 'Ничего не найдено' : 'Отмечайте выполненные дела или добавьте запись.'}</p>
+      )}
+      {matches.map((e) => (
+        <button className="rowCare" key={e.id} onClick={() => edit(e)}>
+          {e.file ? <FileText /> : <Wrench />}
+          <span>
+            <b>{e.name}</b>
+            <small>
+              {date(e.day)} · {e.category}
+              {e.file && (e.file.type === 'application/pdf' ? ' · PDF' : ' · Фото')}
+              {e.km != null ? ' · ' + fmt(e.km) + ' км' : ''}
+            </small>
+          </span>
+          {e.amount != null && <b>{money(e.amount)}</b>}
+          <ChevronRight />
+        </button>
+      ))}
+    </section>
+  )
+}
+
 export default function App() {
   const [docs, setDocs] = useState(false),
     [tab, go] = useState('home'),
     [modal, open] = useState<Popup>(),
-    [data, load] = useState<Snapshot>(),
-    [query, search] = useState('')
+    [data, load] = useState<Snapshot>()
   const [notice, tell] = useState(''),
     [push, setPush] = useState(false),
     [busy, wait] = useState(false),
@@ -257,7 +389,6 @@ export default function App() {
           : (tabs.find(([s]) => '#' + s === location.hash)?.[0] ?? 'home'),
       )
       open(undefined)
-      search('')
       scrollTo(0, 0)
     }
     function init() {
@@ -360,13 +491,6 @@ export default function App() {
         (a.left ?? Infinity) - (b.left ?? Infinity),
     )
 
-  const entries = g.entries
-    .filter(
-      (e) =>
-        (!docs || e.file) &&
-        [e.name, e.note, e.day, e.category].join(' ').toLowerCase().includes(query.toLowerCase()),
-    )
-    .sort((a, b) => b.day.localeCompare(a.day))
   const newTask = () => open({ type: 'task' }),
     add = () => open({ type: 'entry' }),
     settings = () => open({ type: 'settings' })
@@ -559,52 +683,15 @@ export default function App() {
           <Totals g={g} />
         ) : (
           <div className="work">
-            <section className="panel">
-              <input
-                aria-label="Поиск"
-                placeholder="Поиск по названию, категории, заметке"
-                value={query}
-                onChange={(e) => search(e.target.value)}
-              />
-              <label className="fileOnly">
-                <input
-                  type="checkbox"
-                  checked={docs}
-                  onChange={(e) => {
-                    setDocs(e.target.checked)
-                    location.hash = e.target.checked ? 'docs' : 'log'
-                  }}
-                />
-                Только с файлами
-              </label>
-              {!entries.length && (
-                <p>
-                  {query
-                    ? 'Ничего не найдено'
-                    : docs
-                      ? 'Здесь будут храниться ваши документы.'
-                      : 'Отмечайте выполненные дела или добавьте запись.'}
-                </p>
-              )}
-              {entries.map((e) => (
-                <button
-                  className="rowCare"
-                  key={e.id}
-                  onClick={() => open({ type: 'entry', entry: e })}
-                >
-                  {e.file ? <FileText /> : <Wrench />}
-                  <span>
-                    <b>{e.name}</b>
-                    <small>
-                      {date(e.day)} · {e.category}
-                      {e.km != null ? ' · ' + fmt(e.km) + ' км' : ''}
-                    </small>
-                  </span>
-                  {e.amount != null && <b>{money(e.amount)}</b>}
-                  <ChevronRight />
-                </button>
-              ))}
-            </section>
+            <HistoryPanel
+              entries={g.entries}
+              docs={docs}
+              toggle={(checked) => {
+                setDocs(checked)
+                window.history.replaceState(window.history.state, '', checked ? '#docs' : '#log')
+              }}
+              edit={(entry) => open({ type: 'entry', entry })}
+            />
             <section className="panel">
               <h2>
                 <ShieldCheck />

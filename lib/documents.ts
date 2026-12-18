@@ -39,16 +39,51 @@ async function pdfText(file: File, ocr: (img: HTMLCanvasElement) => Promise<stri
     await loading.destroy()
   }
 }
+// On the second pass remove long grid lines that OCR can mistake for digits.
+function clearTableLines(canvas: HTMLCanvasElement) {
+  const ctx = canvas.getContext('2d')!
+  const { width, height } = canvas
+  const pixels = ctx.getImageData(0, 0, width, height)
+  const { data } = pixels
+  const mask = new Uint8Array(width * height)
+  function markLines(rows: number, cols: number, across: number, down: number) {
+    for (let row = 0; row < rows; row++) {
+      let start = 0
+      for (let col = 0; col <= cols; col++) {
+        const pos = row * down + col * across
+        if (col < cols && data[pos * 4] < 185) continue
+        if (col - start > 55) {
+          for (let i = start; i < col; i++) {
+            const index = row * down + i * across
+            mask[index - down] = mask[index] = mask[index + down] = 1
+          }
+        }
+        start = col + 1
+      }
+    }
+  }
+  markLines(height, width, 1, width)
+  markLines(width, height, width, 1)
+  for (let i = 0; i < mask.length; i++) {
+    if (mask[i]) data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = 255
+  }
+  ctx.putImageData(pixels, 0, 0)
+}
+
 export async function scan(file: File) {
   let worker: Awaited<ReturnType<typeof reader>> | undefined
   async function ocr(image: HTMLCanvasElement) {
     worker ??= await reader()
     let { data } = await worker.recognize(image)
-    if (data.confidence < 75) {
+    const table = /итого (работ|материал)|по заказу/i.test(data.text)
+    if (data.confidence < 75 || (table && recognize(data.text).amount === undefined)) {
+      if (table) clearTableLines(image)
       const ctx = image.getContext('2d')!
       ctx.filter = 'grayscale(1) contrast(160%)'
       ctx.drawImage(image, 0, 0)
       const retry = await worker.recognize(image)
+      if (table && data.confidence >= 50 && retry.data.confidence >= 50)
+        return data.text + ' ' + retry.data.text
       if (retry.data.confidence > data.confidence) data = retry.data
     }
     if (data.confidence < 50) return ''
