@@ -1,0 +1,15 @@
+{
+  "name": "auto-tracker",
+  "main": "cloud/worker.ts",
+  "compatibility_date": "2026-03-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "assets": { "directory": "./.cache/site", "binding": "ASSETS" },
+  "ai": { "binding": "AI" },
+  "durable_objects": { "bindings": [{ "name": "CARE", "class_name": "Care" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Care"] }],
+  "triggers": { "crons": ["* * * * *"] },
+  "ratelimits": [
+    { "name": "LIMIT", "namespace_id": "1024", "simple": { "limit": 5, "period": 60 } },
+  ],
+}

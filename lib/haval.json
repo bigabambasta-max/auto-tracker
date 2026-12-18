@@ -1,0 +1,114 @@
+[
+  {
+    "model": "F7",
+    "year": 2022,
+    "limit": 150,
+    "url": "https://cdn.perxis.ru/originals/d6ap300beucc73ce8eg0/original",
+    "engine": ""
+  },
+  {
+    "model": "F7",
+    "year": 2024,
+    "limit": 145,
+    "url": "https://cdn.perxis.ru/originals/daqhbb0beucc7399ia9g/original",
+    "engine": "GW4B15D"
+  },
+  {
+    "model": "F7",
+    "year": 2026,
+    "limit": 235,
+    "url": "https://cdn.perxis.ru/originals/dbfheq7vbdlg00bp502g/original",
+    "engine": ""
+  },
+  {
+    "model": "F7x",
+    "year": 2025,
+    "limit": 150,
+    "url": "https://cdn.perxis.ru/originals/daqhbrgbeucc7399iac0/original",
+    "engine": ""
+  },
+  {
+    "model": "F7x",
+    "year": 2026,
+    "limit": 235,
+    "url": "https://cdn.perxis.ru/originals/dc22k0nvbdlg00bpbdgg/original",
+    "engine": ""
+  },
+  {
+    "model": "Jolion",
+    "year": 2024,
+    "limit": 160,
+    "url": "https://cdn.perxis.ru/originals/daqhb00beucc7399ia7g/original",
+    "engine": ""
+  },
+  {
+    "model": "Jolion",
+    "year": 2026,
+    "limit": 160,
+    "url": "https://cdn.perxis.ru/originals/dc1vocvvbdlg00bpbar0/original",
+    "engine": ""
+  },
+  {
+    "model": "M6",
+    "year": 2024,
+    "limit": 160,
+    "url": "https://cdn.perxis.ru/originals/daqhargbeucc7399ia6g/original",
+    "engine": ""
+  },
+  {
+    "model": "M6",
+    "year": 2026,
+    "limit": 160,
+    "url": "https://cdn.perxis.ru/originals/dc2kpavvbdlg00bpbja0/original",
+    "engine": ""
+  },
+  {
+    "model": "Dargo",
+    "year": 2025,
+    "limit": 160,
+    "url": "https://cdn.perxis.ru/originals/daqhb2obeucc7399ia80/original",
+    "engine": ""
+  },
+  {
+    "model": "Dargo",
+    "year": 2026,
+    "limit": 160,
+    "url": "https://cdn.perxis.ru/originals/dbfkmmvvbdlg00bp523g/original",
+    "engine": ""
+  },
+  {
+    "model": "H3",
+    "year": 2024,
+    "limit": 145,
+    "url": "https://cdn.perxis.ru/originals/daqhc3obeucc7399iadg/original",
+    "engine": "4B15L"
+  },
+  {
+    "model": "H3",
+    "year": 2026,
+    "limit": 85,
+    "url": "https://cdn.perxis.ru/originals/dbfhesvvbdlg00bp5030/original",
+    "engine": ""
+  },
+  {
+    "model": "H7",
+    "year": 2024,
+    "limit": 250,
+    "url": "https://cdn.perxis.ru/originals/daqhcagbeucc7399iaeg/original",
+    "engine": "GW4N20"
+  },
+  {
+    "model": "H7",
+    "year": 2026,
+    "limit": 220,
+    "url": "https://cdn.perxis.ru/originals/dbfhevnvbdlg00bp5040/original",
+    "engine": ""
+  },
+  {
+    "model": "H9",
+    "year": 2024,
+    "limit": 145,
+    "url": "https://cdn.perxis.ru/originals/daqhce8beucc7399iaf0/original",
+    "engine": "GW4C20B"
+  }
+]
